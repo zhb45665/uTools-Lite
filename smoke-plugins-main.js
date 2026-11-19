@@ -41,6 +41,7 @@ const fakeWin = {
 };
 
 app.whenReady().then(async () => {
+  await require("./dist/main/database").initDatabase();
   const { createPluginManager } = require("./dist/main/plugins/manager");
   const {
     assertInside,
@@ -67,14 +68,14 @@ app.whenReady().then(async () => {
     // --- discovery
     const list = pm.list();
     check(
-      "discover 5 builtin plugins",
-      list.length === 5,
+      "discover 8 builtin plugins",
+      list.length === 8,
       list.map((p) => p.id),
     );
     check(
       "plugin ids",
       list.every((p) =>
-        ["notes", "calc-paper", "amount", "password", "timestamp"].includes(
+        ["notes", "calc-paper", "amount", "password", "timestamp", "ocr", "winget", "todo"].includes(
           p.id,
         ),
       ),
@@ -402,7 +403,7 @@ app.whenReady().then(async () => {
     const byName = await pm.searchPlugins("密码本");
     check(
       "中文前缀：'密码本' 命中密码插件（插件名可直接搜）",
-      byName.length === 2 && /打开密码本/.test(byName[0].title),
+      byName.some(item => item.pluginId === "password" && /密码本/.test(item.title)),
       byName.map((i) => i.title),
     );
     const byNameAmount = await pm.searchPlugins("金额大写");

@@ -152,6 +152,45 @@ export function openLocalEverything(query?: string): boolean {
 }
 
 /**
+ * Parse and build query arguments for es.exe according to user intent.
+ * Each option and keyword MUST be an individual array token without spaces,
+ * so child_process.spawn will not wrap multiple switches into double quotes.
+ */
+export function buildEverythingArgs(query: string, limit: number): string[] {
+  const trimmed = query.trim();
+
+  // Check if user is searching purely an extension: e.g. ".py", ".pdf", ".docx"
+  const pureExtMatch = /^\.([a-zA-Z0-9_-]+)$/.exec(trimmed);
+  if (pureExtMatch) {
+    const ext = pureExtMatch[1];
+    // /a-d (files only, excludes all folders like .pytest_cache), ext:<ext>
+    return ["/a-d", "-n", String(limit), `ext:${ext}`];
+  }
+
+  // Check keyword + extension: e.g. "main .py"
+  const kwExtMatch = /^(.+?)\s+\.([a-zA-Z0-9_-]+)$/.exec(trimmed);
+  if (kwExtMatch) {
+    const kw = kwExtMatch[1].trim();
+    const ext = kwExtMatch[2];
+    const words = kw.split(/\s+/).filter(Boolean);
+    return ["/a-d", "-n", String(limit), ...words, `ext:${ext}`];
+  }
+
+  // Check extension + keyword: e.g. ".py main"
+  const extKwMatch = /^\.([a-zA-Z0-9_-]+)\s+(.+)$/.exec(trimmed);
+  if (extKwMatch) {
+    const ext = extKwMatch[1];
+    const kw = extKwMatch[2].trim();
+    const words = kw.split(/\s+/).filter(Boolean);
+    return ["/a-d", "-n", String(limit), ...words, `ext:${ext}`];
+  }
+
+  // General search: split by whitespace into separate tokens
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  return ["-n", String(limit), ...words];
+}
+
+/**
  * Detect whether Everything is available (either `es` CLI or local Everything.exe installation).
  * Caches the result after the first probe.
  */
@@ -208,14 +247,10 @@ export function searchEverything(
     return new Promise<EverythingResult>((resolve) => {
       const cli = findEverythingCli();
       if (!cli) return resolve({ available: false, paths: [] });
-      const proc = spawn(cli, [query, "-n", String(limit)], {
+      const args = buildEverythingArgs(query, limit);
+      const proc = spawn(cli, args, {
         windowsHide: true,
       });
-      // Collect raw bytes and decode once at the end. Decoding per chunk is
-      // unsafe here: a multi-byte GBK character can be split across stdout
-      // chunks, and TextDecoder without {stream:true} would emit a replacement
-      // char for each half. Buffering raw bytes also means a single byte run
-      // can never be mis-split by a line boundary.
       let chunks: Buffer[] = [];
       let settled = false;
       const finish = () => {
@@ -233,22 +268,23 @@ export function searchEverything(
       const timer = setTimeout(() => {
         proc.kill();
         finish();
-      }, 1500);
+      }, 2000);
       proc.stdout.on("data", (d: Buffer) => {
         if (settled) return;
         chunks.push(d);
-        // Count newlines in raw bytes: 0x0A can never appear inside a GBK
-        // (or UTF-8) multi-byte sequence, so this is safe without decoding.
         let lines = 0;
         for (const c of d) if (c === 0x0a) lines++;
         if (lines > limit + 5) {
-          // we have enough; let the process die naturally but stop accumulating
           proc.stdout.pause();
         }
       });
-      proc.on("close", () => {
+      proc.on("close", (code) => {
         clearTimeout(timer);
-        finish();
+        if (code !== 0) {
+          resolve({ available: false, paths: [] });
+        } else {
+          finish();
+        }
       });
       proc.on("error", () => {
         clearTimeout(timer);

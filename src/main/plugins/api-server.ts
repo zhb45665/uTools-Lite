@@ -1,3 +1,4 @@
+import { todos } from "../todo/host";
 import fs from "node:fs";
 import path from "node:path";
 import { clipboard, shell, dialog } from "electron";
@@ -16,6 +17,8 @@ import {
   writePluginFile,
 } from "../database";
 import { captureScreenRegion } from "../ocr-screen-capture";
+import { getWingetService } from "../winget/host";
+import type { Action, QueryKind } from "../winget/service";
 import {
   assertInside,
   checkFsAccess,
@@ -53,6 +56,40 @@ export class ApiServer {
   >();
 
   constructor(private ctx: GateContext) {
+    for (const method of ["list", "mutate"]) this.handlers.set(`todo.${method}`, (m, p) => {
+      if (m.id !== "todo" || !m.builtin) throw new Error("待办能力仅供内置插件使用");
+      return method === "list" ? todos.list() : todos.mutate(p);
+    });
+    const winget = (m: Manifest) => {
+      if (m.id !== "winget" || !m.builtin) throw new Error("软件管理能力仅供内置 WinGet 插件使用");
+      return getWingetService();
+    };
+    this.handlers.set("winget.status", m => winget(m).status());
+    this.handlers.set("winget.query", (m, p) => winget(m).query(p?.kind as QueryKind, String(p?.query ?? ""), p?.acceptSource === true, p?.refresh === true));
+    this.handlers.set("winget.details", (m, p) => winget(m).details(String(p?.token ?? ""), p?.acceptSource === true));
+    this.handlers.set("winget.jobs", m => ({ jobs: winget(m).snapshot() }));
+    this.handlers.set("winget.cancel", (m, p) => winget(m).cancel(String(p?.id ?? "")));
+    this.handlers.set("winget.enqueue", async (m, p) => {
+      const service = winget(m);
+      const action = p?.action as Action;
+      if (!["install", "upgrade", "uninstall"].includes(action)) throw new Error("不支持的软件操作");
+      const token = String(p?.token ?? "");
+      const row = service.selection(token, action);
+      const label = { install: "安装", upgrade: "更新", uninstall: "卸载" }[action];
+      suspendBlurHide();
+      try {
+        const result = await dialog.showMessageBox({
+          type: "question", title: `确认${label}软件`,
+          message: `${label} ${row.name}？`,
+          detail: `软件 ID：${row.id}\n来源：winget\n当前列表版本：${row.version}${row.available ? ` → ${row.available}` : ""}\n\n${action === "uninstall" ? "将运行该软件的卸载程序。" : "安装或更新将使用源中当前可用的版本。可先在软件详情中查看许可信息。"}\nWindows 可能要求管理员授权或显示安装程序。`,
+          buttons: ["取消", `确认${label}`], defaultId: 0, cancelId: 0,
+          ...(action !== "uninstall" ? { checkboxLabel: "我已查看并接受该软件及其依赖的许可协议", checkboxChecked: false } : {}),
+        });
+        if (result.response !== 1) return { canceled: true };
+        if (action !== "uninstall" && !result.checkboxChecked) throw new Error("未接受软件许可协议，任务未创建");
+        return service.enqueue(token, action, p?.acceptSource === true, result.checkboxChecked);
+      } finally { resumeBlurHide(); }
+    });
     this.handlers.set("fs.read", async (m, p) => {
       const target = await this.guardFs(m, p?.path, "访问");
       if (this.isPrivatePath(m, target)) return { content: readPluginFile(m.id, this.privateRelative(m, target)) };

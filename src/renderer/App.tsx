@@ -1,3 +1,4 @@
+import { TodayTodos } from "./TodayTodos";
 import {
   Fragment,
   useCallback,
@@ -53,11 +54,15 @@ const typeLabels: Record<string, string> = {
 function Icon({ name = "search" }: { name?: string }) {
   const paths: Record<string, string> = {
     search: "m21 21-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0",
+    todo: "M4 4h16v16H4z M7 12l3 3 7-7",
+    timestamp: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2",
+    ocr: "M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5 M7 8h10 M12 8v9 M9 17h6",
     notes: "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5",
     "calc-paper":
       "M5 3h14v18H5z M8 7h8 M8 11h1 M12 11h1 M16 11h.1 M8 15h1 M12 15h1 M16 15h.1 M8 18h1 M12 18h1",
     amount: "m7 4 5 7 5-7 M6 11h12 M6 15h12 M12 11v10",
     password: "M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3",
+    winget: "M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M7 5l9 4",
     plugin: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
     file: "M5 3h9l5 5v13H5z M14 3v6h5",
     app: "M3 4h18v14H3z M8 22h8 M12 18v4",
@@ -813,7 +818,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="results" ref={resultsRef}>
+      <div className={showHint ? "results home-results" : "results"} ref={resultsRef}>
         {copied && (
           <div className="copied-toast" role="status">
             已复制：{copied}
@@ -822,29 +827,7 @@ export default function App() {
 
         {showHint && (
           <div className="hint">
-            <div className="home-heading">
-              <div>
-                <span className="eyebrow">UTOOLS LITE</span>
-                <h1>随时唤起，即刻开始</h1>
-              </div>
-              <span className="home-caption">你的桌面工具箱</span>
-            </div>
-            <div className="quick-examples">
-              <span>试试输入</span>
-              {["2+2*2", "1234.56"].map((value) => (
-                <button
-                  key={value}
-                  onClick={() => {
-                    setQuery(value);
-                    doSearch(value);
-                    inputRef.current?.focus();
-                  }}
-                >
-                  {value}
-                  <span>↗</span>
-                </button>
-              ))}
-            </div>
+            <TodayTodos onOpen={(id) => { void launch({ id: "plugin:todo:home", type: "plugin", title: "待办事项", payload: "", pluginId: "todo", raw: { keyword: "待办", data: { editId: id, requestId: Date.now() } } }); }} />
 
             {plugins.length > 0 && (
               <div className="plugin-list">
@@ -866,6 +849,7 @@ export default function App() {
                   {plugins.map((p) => (
                     <div
                       key={p.id}
+                      data-tool={p.id}
                       className={
                         "plugin-row" + (p.status === "error" ? " error" : "")
                       }

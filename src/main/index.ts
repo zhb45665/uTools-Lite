@@ -29,6 +29,7 @@ import {
 } from "./plugins/protocol";
 import { initLogger, log } from "./logger";
 import { initDatabase } from "./database";
+import { allowQuitWithWinget } from "./winget/host";
 
 // plugin:// must be declared privileged before the app is ready.
 registerPluginScheme();
@@ -164,7 +165,8 @@ app.on("window-all-closed", () => {
   // Keep running in the tray; do not quit.
 });
 
-app.on("before-quit", () => {
+app.on("before-quit", (event) => {
+  if (!allowQuitWithWinget()) { event.preventDefault(); return; }
   unregisterHotkey();
   killIcons();
   getPluginManager()?.shutdown();

@@ -1,0 +1,11 @@
+{
+  "id": "winget",
+  "name": "软件管理",
+  "description": "WinGet 软件搜索、安装、更新与卸载 · 后台任务队列",
+  "version": "1.0.0",
+  "main": "main.js",
+  "detail": "detail.html",
+  "keywords": ["软件", "软件管理", "winget", "安装软件", "软件更新"],
+  "icon": "📦",
+  "permissions": []
+}

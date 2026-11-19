@@ -20,14 +20,25 @@ function rows<T>(sql: string, p: unknown[] = []): T[] {
 function one<T>(sql: string, p: unknown[] = []): T | null { return rows<T>(sql, p)[0] ?? null; }
 function save() {
   const tmp = `${dbFile}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, Buffer.from(need().export()), { mode: 0o600 });
-  const previous = `${dbFile}.previous`;
-  if (fs.existsSync(dbFile)) fs.copyFileSync(dbFile, previous);
-  try { fs.renameSync(tmp, dbFile); } catch { fs.copyFileSync(tmp, dbFile); fs.unlinkSync(tmp); }
+  try {
+    fs.writeFileSync(tmp, Buffer.from(need().export()), { mode: 0o600 });
+    const fd = fs.openSync(tmp, "r+");
+    try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    const previous = `${dbFile}.previous`;
+    if (fs.existsSync(dbFile)) fs.copyFileSync(dbFile, previous);
+    // Never fall back to overwriting the live database: a partial copy could
+    // corrupt it. A failed replacement is reported and tx restores memory.
+    fs.renameSync(tmp, dbFile);
+  } finally {
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch { /* preserve original error */ }
+  }
 }
 function tx(fn: () => void) {
+  const snapshot = need().export();
   run("BEGIN");
-  try { fn(); run("COMMIT"); save(); } catch (e) { try { run("ROLLBACK"); } catch {} throw e; }
+  try { fn(); run("COMMIT"); save(); } catch (e) { try { run("ROLLBACK"); } catch {}
+    const DatabaseConstructor = need().constructor as new (data: Uint8Array) => Database;
+    db?.close(); db = new DatabaseConstructor(snapshot); db.exec("PRAGMA foreign_keys=ON"); throw e; }
 }
 function importLegacyFiles() {
   if (one("SELECT value FROM app_meta WHERE key=?", ["plugin_files_imported"])) return;

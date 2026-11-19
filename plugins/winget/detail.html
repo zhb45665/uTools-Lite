@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'">
+  <title>软件管理</title>
+  <link rel="stylesheet" href="detail.css">
+</head>
+<body>
+  <header class="titlebar"><span>uTools Lite <span class="slash">/</span> 软件管理</span><div class="window-controls">
+    <button id="minimize" aria-label="最小化">—</button><button id="maximize" aria-label="最大化">□</button><button id="close" aria-label="关闭窗口">×</button>
+  </div></header>
+  <div class="layout">
+    <aside>
+      <div class="brand"><div class="brand-icon">▦</div><div><strong>软件管理</strong><small>POWERED BY WINGET</small></div></div>
+      <nav aria-label="软件分类">
+        <button data-tab="installed" class="active"><span>▤</span> 已安装软件</button>
+        <button data-tab="upgrades"><span>↑</span> 可用更新</button>
+        <button data-tab="search"><span>⌕</span> 发现软件</button>
+        <div class="nav-divider"></div>
+        <button data-tab="tasks"><span>☷</span> 任务记录 <b id="task-count">0</b></button>
+      </nav>
+      <div class="sidebar-bottom"><span class="dot"></span><span id="version">正在检测 WinGet…</span><p>安装任务在后台执行<br>关闭此窗口不会中断任务</p></div>
+    </aside>
+    <main>
+      <section class="heading"><div><p class="eyebrow">你的桌面，井然有序</p><h1 id="page-title">已安装软件</h1><p id="description">查看可由 WinGet 源识别的软件，集中管理版本与卸载。</p></div><button id="refresh" class="outline">↻ 刷新列表</button></section>
+      <form id="search-form"><span class="search-icon">⌕</span><input id="query" aria-label="软件名称或包 ID" placeholder="筛选软件名称或包 ID…" autocomplete="off"><button id="search-button" class="primary" type="submit">查询</button></form>
+      <div class="list-meta"><span id="result-count">等待查询</span><span id="updated"></span></div>
+      <div id="status" role="status" aria-live="polite"></div>
+      <section id="results" aria-label="软件列表"></section>
+      <section id="tasks" hidden aria-label="任务记录"></section>
+      <footer><label><input type="checkbox" id="source-consent">允许本窗口后续操作接受 winget 源协议</label><span>软件许可将在执行前单独确认</span></footer>
+    </main>
+  </div>
+  <dialog id="viewer"><div class="viewer-head"><h2 id="viewer-title">软件详情</h2><button id="viewer-close" aria-label="关闭详情">×</button></div><pre id="viewer-content"></pre><p id="viewer-note">信息来自本机 WinGet；安装器可能需要管理员授权。</p></dialog>
+  <script src="detail.js"></script>
+</body>
+</html>

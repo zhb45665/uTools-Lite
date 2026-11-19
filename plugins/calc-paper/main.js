@@ -132,7 +132,7 @@ main.onInput("paper", (_keyword, cb) => {
   ]);
 });
 
-main.onInput("稿纸", (_keyword, cb) => {
+function openPaper(_keyword, cb) {
   cb([
     {
       text: "🧾 打开计算稿纸",
@@ -141,7 +141,11 @@ main.onInput("稿纸", (_keyword, cb) => {
       data: { action: "open" },
     },
   ]);
-});
+}
+
+for (const keyword of ["稿纸", "计算", "calc"]) {
+  main.onInput(keyword, openPaper);
+}
 
 function calcSearch(_keyword, value, cb) {
   const v = evalExpr(value);

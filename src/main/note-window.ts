@@ -81,6 +81,7 @@ export function openStandalonePluginWindow(ctx: {
     amount: { width: 820, height: 560 },
     timestamp: { width: 900, height: 640 },
     ocr: { width: 1040, height: 720 },
+    winget: { width: 1140, height: 780 },
   };
   const preferred = preferredSize[ctx.pluginId] ?? { width: 920, height: 660 };
   const w = Math.min(preferred.width, dw - 80);
@@ -99,7 +100,7 @@ export function openStandalonePluginWindow(ctx: {
     // edge-resize works via thickFrame (native frame metrics, transparent).
     // Notes/password/amount 等插件均使用无边框，保持整体 UI 风格统一。
     // 如需新插件也去掉蓝色标题栏，只需将 pluginId 加入下方列表。
-    frame: !["notes", "password", "amount", "calc-paper", "timestamp", "ocr"].includes(ctx.pluginId),
+    frame: !["notes", "password", "amount", "calc-paper", "timestamp", "ocr", "winget", "todo"].includes(ctx.pluginId),
     thickFrame: true,
     title: ctx.pluginName,
     resizable: true,

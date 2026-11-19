@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { filter } from "fuzzaldrin-plus";
 import type { AppEntry } from "./file-index/app-index";
 import { SearchItem, SearchResponse } from "../shared/ipc";
@@ -63,6 +64,14 @@ function iconForPath(p: string): string {
     ts: "📜",
     json: "📜",
     html: "🌐",
+    py: "🐍",
+    java: "☕",
+    go: "🐹",
+    cpp: "🔷",
+    c: "🔷",
+    rs: "🦀",
+    php: "🐘",
+    vue: "🟢",
   };
   return map[ext] ?? "📄";
 }
@@ -229,28 +238,29 @@ export async function runSearch(query: string): Promise<SearchResponse> {
   ]);
   // 应用命中时，应用排在文件之前（应用是主要意图，Everything 结果靠后）。
   if (apps.length > 0) response.appsFirst = true;
-  if (fileRes.available) {
-    // Everything is authoritative when present: its index is complete, so
-    // zero hits means zero files — no local fallback needed.
-    response.files = fileRes.paths.map((p, i) => ({
+  const mapFileItem = (p: string, i: number) => {
+    const isDir = (() => {
+      try {
+        return fs.existsSync(p) && fs.statSync(p).isDirectory();
+      } catch {
+        return false;
+      }
+    })();
+    return {
       id: `file:${i}:${p}`,
       type: "file" as const,
       title: p.split(/[\\/]/).pop() ?? p,
-      subtitle: p,
-      icon: iconForPath(p),
+      subtitle: isDir ? `📁 文件夹 · ${p}` : p,
+      icon: isDir ? "📁" : iconForPath(p),
       payload: p,
-    }));
+    };
+  };
+
+  if (fileRes.available && fileRes.paths.length > 0) {
+    response.files = fileRes.paths.map(mapFileItem);
   } else {
-    // Offline fallback: the local whole-disk index (still filling while the
-    // background walk runs — whatever is indexed so far is searchable).
-    response.files = searchLocalIndex(q, 15).paths.map((p, i) => ({
-      id: `file:${i}:${p}`,
-      type: "file" as const,
-      title: p.split(/[\\/]/).pop() ?? p,
-      subtitle: p,
-      icon: iconForPath(p),
-      payload: p,
-    }));
+    // Fallback to local index when Everything has 0 results or is unavailable
+    response.files = searchLocalIndex(q, 15).paths.map(mapFileItem);
   }
   response.fileIndex = getIndexStatus();
   response.plugins = pluginItems;

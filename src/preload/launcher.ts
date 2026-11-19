@@ -1,3 +1,4 @@
+import type { TodoAction, TodoItem } from "../shared/todo";
 import { contextBridge, ipcRenderer } from "electron";
 import {
   Ipc,
@@ -36,7 +37,14 @@ export interface DetailMessagePayload {
 }
 
 // ------------------------------------------------- launcher frame (main)
+function onTodoChanged(cb: () => void) {
+  const listener = () => cb(); ipcRenderer.on("todo:changed", listener);
+  return () => { ipcRenderer.removeListener("todo:changed", listener); };
+}
 const launcherApi = {
+  todoList: (): Promise<TodoItem[]> => ipcRenderer.invoke("todo:list"),
+  todoMutate: (action: TodoAction): Promise<TodoItem[]> => ipcRenderer.invoke("todo:mutate", action),
+  onTodoChanged,
   hide(): Promise<void> {
     return ipcRenderer.invoke(Ipc.LauncherHide);
   },
@@ -456,6 +464,17 @@ const uToolsApi = {
   },
 
   // --- capabilities (all gated by the manifest permission model)
+  todoList: (): Promise<TodoItem[]> => callCapability("todo.list", {}),
+  todoMutate: (action: TodoAction): Promise<TodoItem[]> => callCapability("todo.mutate", action),
+  onTodoChanged,
+  wingetStatus() { return callCapability("winget.status", {}); },
+  wingetQuery(kind: string, query: string, acceptSource: boolean, refresh = false) {
+    return callCapability("winget.query", { kind, query, acceptSource, refresh });
+  },
+  wingetDetails(token: string, acceptSource: boolean) { return callCapability("winget.details", { token, acceptSource }); },
+  wingetJobs() { return callCapability("winget.jobs", {}); },
+  wingetEnqueue(token: string, action: string, acceptSource: boolean) { return callCapability("winget.enqueue", { token, action, acceptSource }); },
+  wingetCancel(id: string) { return callCapability("winget.cancel", { id }); },
   readFile(path: string): Promise<string> {
     // The host answers { content }, but plugin pages expect the file text
     // (matching plugin-host/bootstrap.js, which unwraps the same field).

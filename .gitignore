@@ -39,3 +39,4 @@ build/*.png
 *.log
 .DS_Store
 Thumbs.db
+tmp-ui-captures/

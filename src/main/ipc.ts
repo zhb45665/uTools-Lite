@@ -1,3 +1,4 @@
+import { todos } from "./todo/host";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -61,6 +62,11 @@ export function registerIpc(
   pm: PluginManager,
   onHotkeyChanged: () => void,
 ): void {
+  const guardTodo = (e: Electron.IpcMainInvokeEvent) => {
+    if (e.senderFrame !== e.sender.mainFrame || !e.senderFrame?.url.startsWith("file:")) throw new Error("待办接口仅供主界面使用");
+  };
+  ipcMain.handle("todo:list", e => { guardTodo(e); return todos.list(); });
+  ipcMain.handle("todo:mutate", (e, action) => { guardTodo(e); return todos.mutate(action); });
   ipcMain.handle(Ipc.LauncherHide, () => {
     // Esc in the search UI: hide the window. If a detail view happens to be
     // open (edge case), it stays alive per the retention plan; the user
@@ -532,11 +538,17 @@ export function registerIpc(
   // Capability calls from a plugin detail frame (window.uTools.*).
   // The owning plugin comes from the plugin:// hostname; the same gate as
   // sandbox calls applies (manifest permissions + dir authorization).
-  ipcMain.handle(Ipc.PluginCapability, async (_e, call: CapabilityCall) => {
+  ipcMain.handle(Ipc.PluginCapability, async (e, call: CapabilityCall) => {
     if (!call || !call.pluginId || !call.method) {
       return { ok: false, error: "bad capability call" };
     }
     try {
+      // Privileged software operations must be tied to the actual sending page.
+      if (String(call.method).startsWith("winget.")) {
+        const origin = new URL(e.senderFrame?.url ?? "about:blank");
+        if (call.pluginId !== "winget" || origin.protocol !== "plugin:" || origin.hostname !== "winget")
+          throw new Error("软件管理请求来源无效");
+      }
       const result = await pm.detailCapability(
         call.pluginId,
         call.method,

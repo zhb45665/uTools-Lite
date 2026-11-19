@@ -335,8 +335,18 @@ export function searchLocalIndex(
       const firstSpace = k.indexOf(" ");
       if (plainP < firstSpace) {
         // matched inside the filename
-        score = plainP === 0 ? 100 : 80;
-        if (plainP === 0 || k.charCodeAt(plainP - 1) === 32) score += 10;
+        const filename = k.slice(0, firstSpace);
+        const isExtensionQuery = needle.startsWith(".") && needle.length > 1;
+        if (isExtensionQuery && filename.endsWith(needle)) {
+          // Exact extension match: e.g. "main.py" matches ".py" -> highest priority
+          score = 150;
+        } else if (isExtensionQuery && plainP === 0) {
+          // Starts with .py but not ending with .py (e.g. .pytest_cache): demote
+          score = 40;
+        } else {
+          score = plainP === 0 ? 100 : 80;
+          if (plainP === 0 || k.charCodeAt(plainP - 1) === 32) score += 10;
+        }
       } else {
         // matched inside a directory segment
         score = 30;

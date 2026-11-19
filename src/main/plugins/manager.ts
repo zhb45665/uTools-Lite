@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { todos } from "../todo/host";
+import { localDate } from "../../shared/todo";
 import { spawn } from "node:child_process";
 import { BrowserWindow, app, ipcMain, shell } from "electron";
 import {
@@ -238,10 +240,15 @@ export class PluginManager {
   }
 
   /**
-   * Search across plugin results. Empty array when the query doesn't hit a
-   * keyword; errors never propagate (search UI must not break).
+   * Search plugin commands and discoverable tool names. A bare keyword for
+   * a detail plugin always retains an entry even without an input handler.
    */
   async searchPlugins(query: string): Promise<SearchItem[]> {
+    // A tool's full name is navigation, not arguments to a shorter keyword
+    // (e.g. 计算稿纸 must not evaluate 稿纸 as a calculation).
+    const named = [...this.manifests.values()].find(m =>
+      m.detail && m.name.toLowerCase() === query.trim().toLowerCase());
+    if (named) return [this.homeItem(named)];
     const hit = this.matchQuery(query);
     if (!hit) {
       const q = query.trim().toLocaleLowerCase();
@@ -300,6 +307,11 @@ export class PluginManager {
         value: hit.value,
       });
       const items = Array.isArray(res?.items) ? res.items : [];
+      // Only bare keywords: empty parameterized results may intentionally
+      // mean no matches. Command-only plugins have no safe default action.
+      if (!items.length && hit.value === "" && m.detail) {
+        return [this.homeItem(m)];
+      }
       return items.map((it, i) => ({
         id: `plugin:${m.id}:${i}`,
         type: "plugin" as const,
@@ -318,6 +330,15 @@ export class PluginManager {
       }
       return [this.errorItem(m, String((e as Error).message || e))];
     }
+  }
+
+  private homeItem(m: Manifest): SearchItem {
+    return {
+      id: `plugin:${m.id}:home`, type: "plugin", title: m.name,
+      subtitle: m.description ?? "回车打开工具", icon: m.icon ?? "🧩",
+      payload: m.name, pluginId: m.id,
+      raw: { keyword: m.keywords[0] ?? m.id, value: "", data: { action: "home" } },
+    };
   }
 
   private errorItem(m: Manifest, message: string): SearchItem {
@@ -355,6 +376,12 @@ export class PluginManager {
       data: raw.data,
     };
 
+    if (m.id === "todo" && m.builtin && (raw.data as { create?: string } | undefined)?.create) {
+      try {
+        todos.mutate({ type: "add", titles: [(raw.data as { create: string }).create], plannedDate: localDate() });
+        return {};
+      } catch (e) { return { error: String((e as Error).message) }; }
+    }
     if (m.detail) {
       // Every detail plugin opens in the shared standalone tool window. The
       // launcher remains a compact search surface and never embeds details.

@@ -1,0 +1,5 @@
+{
+  "id": "todo", "name": "待办事项", "description": "随手记录，唤起即可查看今日待办",
+  "version": "1.0.0", "main": "main.js", "detail": "detail.html",
+  "keywords": ["待办", "todo", "待办事项"], "icon": "☑", "permissions": []
+}
