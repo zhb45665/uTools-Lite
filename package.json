@@ -1,6 +1,6 @@
 {
   "name": "utools-lite",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "description": "uTools-style Windows launcher (P1: hotkey window + file/app search + calculator)",
   "main": "dist/main/index.js",
   "author": "uTools Lite",
@@ -14,6 +14,7 @@
     "start": "npm run build && electron .",
     "dev": "npm run build && electron .",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test:json": "node --test scripts/check-json.cjs && npm run build:node && electron scripts/check-json-ui.cjs",
     "test:winget": "npm run build:node && node --test scripts/check-winget.cjs && electron scripts/check-winget-ui.cjs",
     "test:winget:live": "npm run build:node && node scripts/check-winget-live.cjs",
     "smoke": "npm run build && electron smoke-plugins-main.js",

@@ -70,6 +70,8 @@ export const Ipc = {
   EvtToast: "plugin:evt-toast",
   /** main -> renderer: message from plugin main.js to the detail view. */
   EvtDetailMessage: "plugin:evt-detail-message",
+  /** Updated search context for an already open standalone plugin window. */
+  EvtDetailContextChanged: "plugin:evt-detail-context-changed",
   /** main -> renderer: detail view should close (e.g. plugin called exit). */
   EvtDetailExit: "plugin:evt-detail-exit",
   /** main -> renderer: launcher shown (reset UI). */

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JSON 处理</title><link rel="stylesheet" href="detail.css"></head>
+<body>
+  <header class="titlebar"><span class="mark">{ }</span><div><strong>JSON 处理</strong><small>离线文本工作台</small></div><div class="window-controls"><button id="min" aria-label="最小化">─</button><button id="max" aria-label="最大化">□</button><button id="close" aria-label="关闭">✕</button></div></header>
+  <nav aria-label="JSON 操作"><button class="primary" data-action="format">格式化</button><button data-action="compress">压缩</button><button data-action="validate">校验</button><span class="separator"></span><button data-action="escape">字符串转义</button><button data-action="unescape">反转义一层</button><label>缩进 <select id="indent"><option value="2">2 空格</option><option value="4">4 空格</option></select></label></nav>
+  <aside id="incoming" hidden>收到新的搜索内容，是否替换当前输入？<button id="accept">替换输入</button><button id="dismiss">保留当前内容</button></aside>
+  <main><section><div class="pane-title"><label for="input">输入</label><div><button id="paste">读剪贴板</button><button id="example">示例</button><button id="clear">清空</button><button id="undo" disabled>撤销替换</button></div></div><textarea id="input" spellcheck="false" wrap="off" placeholder='粘贴 JSON，例如 {"name":"张三","enabled":true}'></textarea><div class="pane-foot" id="input-meta">0 字符</div></section><section><div class="pane-title"><label for="output">结果</label><button id="copy" disabled>复制结果</button></div><textarea id="output" readonly spellcheck="false" wrap="off" placeholder="选择上方操作，在这里查看结果"></textarea><div class="pane-foot" id="output-meta">保留数字精度、键顺序与重复键</div></section></main>
+  <footer><span id="status" role="status" aria-live="polite">输入文本后自动校验</span><button id="locate" hidden>定位错误</button><span class="hint">Ctrl + Enter 格式化</span></footer>
+  <script src="detail.js"></script>
+</body></html>

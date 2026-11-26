@@ -63,6 +63,7 @@ export function openStandalonePluginWindow(ctx: {
     }
     // Already open: update the context payload and re-focus.
     noteContext = ctx;
+    noteWin.webContents.send(Ipc.EvtDetailContextChanged, noteWindowContext());
     if (noteWin.isMinimized()) noteWin.restore();
     noteWin.show();
     noteWin.focus();
@@ -75,6 +76,7 @@ export function openStandalonePluginWindow(ctx: {
   const display = screen.getPrimaryDisplay();
   const { width: dw, height: dh } = display.workAreaSize;
   const preferredSize: Record<string, { width: number; height: number }> = {
+    json: { width: 1100, height: 760 },
     password: { width: 1120, height: 760 },
     notes: { width: 1000, height: 700 },
     "calc-paper": { width: 900, height: 640 },
@@ -100,7 +102,7 @@ export function openStandalonePluginWindow(ctx: {
     // edge-resize works via thickFrame (native frame metrics, transparent).
     // Notes/password/amount 等插件均使用无边框，保持整体 UI 风格统一。
     // 如需新插件也去掉蓝色标题栏，只需将 pluginId 加入下方列表。
-    frame: !["notes", "password", "amount", "calc-paper", "timestamp", "ocr", "winget", "todo"].includes(ctx.pluginId),
+    frame: !["notes", "password", "amount", "calc-paper", "timestamp", "ocr", "winget", "todo", "json"].includes(ctx.pluginId),
     thickFrame: true,
     title: ctx.pluginName,
     resizable: true,

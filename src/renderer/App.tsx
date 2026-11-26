@@ -56,6 +56,7 @@ function Icon({ name = "search" }: { name?: string }) {
     search: "m21 21-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0",
     todo: "M4 4h16v16H4z M7 12l3 3 7-7",
     timestamp: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2",
+    json: "M8 3H6v6l-3 3 3 3v6h2 M16 3h2v6l3 3-3 3v6h-2 M10 12h4",
     ocr: "M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5 M7 8h10 M12 8v9 M9 17h6",
     notes: "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5",
     "calc-paper":

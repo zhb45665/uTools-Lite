@@ -76,7 +76,7 @@ app.whenReady().then(async () => {
     const before=tools.getBoundingClientRect();list.scrollTop=list.scrollHeight;
     return {scrolls:list.scrollHeight>list.clientHeight,moved:list.scrollTop>0,fixed:before.top===tools.getBoundingClientRect().top,visible:before.bottom<=area.getBoundingClientRect().bottom,tools:document.querySelectorAll('.plugin-row').length};
   })()`);
-  assert.deepEqual(layout,{scrolls:true,moved:true,fixed:true,visible:true,tools:8});
+  assert.deepEqual(layout,{scrolls:true,moved:true,fixed:true,visible:true,tools:pm.list().length});
   await evaluate('document.querySelector(".today-scroll").scrollTop=0');
   launcher.showInactive(); await wait(250);
   fs.writeFileSync(path.join(out,'home-fixed-tools.png'),(await launcher.webContents.capturePage()).toPNG());

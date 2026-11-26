@@ -363,6 +363,13 @@ export type LauncherApi = typeof launcherApi;
 const pluginIdFromFrame = location.protocol === "plugin:" ? location.host : "";
 
 const uToolsApi = {
+  onDetailContextChanged(cb: (context: DetailContext) => void): () => void {
+    const listener = (_event: unknown, context: DetailContext) => {
+      if (context.pluginId === pluginIdFromFrame) cb(context);
+    };
+    ipcRenderer.on(Ipc.EvtDetailContextChanged, listener);
+    return () => ipcRenderer.removeListener(Ipc.EvtDetailContextChanged, listener);
+  },
   /** Context of the currently open detail view. */
   getDetailContext(): Promise<DetailContext | null> {
     return ipcRenderer.invoke(
