@@ -1,0 +1,41 @@
+[package]
+name = "utools-native"
+version = "0.2.8"
+edition = "2021"
+rust-version = "1.88"
+
+[features]
+ui-smoke = []
+
+[dependencies]
+encoding_rs="0.8"
+windows52={package="windows",version="0.52",features=["Win32_Foundation"]}
+everything-sdk-sys = "0.0.3"
+tantivy = {version="0.24", default-features=false,features=["lz4-compression"]}
+zip = {version="4",default-features=false,features=["deflate"]}
+quick-xml="0.38"
+pdf-extract="0.9"
+egui_commonmark = {version="0.20",default-features=false}
+raw-window-handle = "0.6"
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts","glow"] }
+chrono = "0.4"
+serde = {version="1",features=["derive"]}
+serde_json = {version="1",features=["arbitrary_precision","preserve_order"]}
+meval = "0.2"
+pinyin = "0.10"
+aes-gcm = "0.10"
+scrypt = {version="0.11",default-features=false}
+base64 = "0.22"
+zeroize = "1.8"
+rand = "0.8"
+arboard = {version="3", default-features=false}
+
+[dependencies.windows]
+version = "0.58"
+features = [
+    "Foundation_Collections", "ApplicationModel_DataTransfer", "Graphics_Imaging",
+    "Media_Ocr", "Globalization", "Storage_Streams", "Storage",
+    "Win32_Networking_WinHttp", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_WinRT",
+    "Win32_System_Com", "Win32_System_Registry", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls_Dialogs",
+    "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_System_DataExchange"
+]
